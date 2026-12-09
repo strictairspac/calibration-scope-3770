@@ -2,7 +2,7 @@ from app import deltas, feedback, inventory, journal, observability, policies, r
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
-from app.errors import BusinessError
+from app.errors import BusinessError, Missing
 from app.jsoncodec import integer, object_value
 import platform
 from app.mutations import operate
@@ -70,6 +70,37 @@ class CatalogService:
         actor.require("audit")
         with self.store.transaction() as db:
             return observability.measurements(db, generation)
+
+    def replay(self, actor, payload):
+        """按发布代次整批复盘询价的实验室有效证书份额与排名（只读）。"""
+        from app import coverage, replay as replay_mod
+        actor.require("search")
+        payload = object_value(payload)
+        inquiries = payload.get("inquiries")
+        if not isinstance(inquiries, list) or not 1 <= len(inquiries) <= 2000:
+            raise BusinessError("inquiries must be a list of 1–2000 inquiry objects")
+        if any(not isinstance(item, dict) for item in inquiries):
+            raise BusinessError("each inquiry must be an object")
+        scope = payload.get("scope", "inventory")
+        if scope not in ("inventory", "inquiry"):
+            raise BusinessError("scope must be 'inventory' or 'inquiry'")
+        as_of_raw = payload.get("as_of")
+        as_of_date = coverage.parse_date(as_of_raw) if as_of_raw is not None else None
+        if as_of_raw is not None and as_of_date is None:
+            raise BusinessError("as_of must use YYYY-MM-DD")
+        with self.store.transaction() as db:
+            generation = payload.get("generation")
+            if generation is None:
+                release = releases.active(db)
+                if release is None:
+                    raise Missing("Publish a catalog before replaying")
+            else:
+                generation = integer(generation, "generation", 1)
+                release = releases.get_release(db, generation)
+            rows = releases.checked_snapshot(db, release)
+            snapshot = coverage.build_snapshot(
+                release["generation"], [body for _, _, body in rows], as_of_date)
+        return replay_mod.build_report_from_snapshot(snapshot, inquiries, scope)
 
     def add_feedback(self, actor, payload):
         actor.require("feedback")

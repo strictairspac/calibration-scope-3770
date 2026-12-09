@@ -36,6 +36,23 @@ def parser():
     changes.add_argument("--limit", type=int, default=25)
     events = commands.add_parser("audit", help="Read the mutation trail")
     events.add_argument("--after", type=int, default=0)
+    replay = commands.add_parser(
+        "replay", aliases=["coverage", "coverage-share", "review", "share"],
+        help="按发布代次整批复盘询价的实验室有效证书份额与排名")
+    replay.add_argument("input", help="数据集 JSON/JSONL 文件（含服务线与询价），或 - 读标准输入")
+    replay.add_argument("--inquiries", help="单独的询价文件（JSON 数组/对象或 JSONL），覆盖数据集中的询价")
+    replay.add_argument("--from-db", action="store_true",
+                        help="服务线取自 --db 指定 SQLite 的已发布代次快照，input 改为询价文件")
+    replay.add_argument("--generation", type=int, default=None,
+                        help="钉住的发布代次；缺省取数据集 active_generation 或数据库当前代次")
+    replay.add_argument("--scope", choices=("inventory", "inquiry"), default="inventory",
+                        help="inventory=代次全部有效证书口径（默认）；inquiry=逐询价覆盖口径")
+    replay.add_argument("--as-of", default=None, help="复盘基准日 YYYY-MM-DD（默认取数据集声明或今天）")
+    replay.add_argument("--out", default="-", help="报告输出路径，- 表示标准输出（默认）")
+    replay.add_argument("--format", choices=("auto", "json", "jsonl"), default="auto",
+                        help="auto 按 --out 后缀选择；jsonl 每行一条询价结果")
+    replay.add_argument("--out-dir", default=None,
+                        help="额外写入按代次归档产物、index.json 与 current.json 指针的目录")
     serve = commands.add_parser("serve", help="Start the standard-library HTTP service")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", default=8000, type=int)

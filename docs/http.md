@@ -17,6 +17,7 @@
 | POST | /v1/publish | revision、expected_generation、可选校验字段 |
 | POST | /v1/rollback | expected_generation、target_generation |
 | POST | /v1/operate | command、payload、expected_generation |
+| POST | /v1/replay | `inquiries`（1–2000 个询价对象）、可选 `generation`（缺省当前代次）、`scope`（`inventory` 默认 / `inquiry`）、`as_of` |
 | GET | /v1/audit | after |
 | GET | /v1/measurements | generation |
 

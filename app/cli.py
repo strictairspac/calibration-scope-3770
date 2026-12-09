@@ -51,6 +51,11 @@ def command_handler(args, service, actor):
         return {"events": service.events(actor, args.after)}
     if command == "measurements":
         return service.measurements(actor, args.generation)
+    if command in {"replay", "coverage", "coverage-share", "review", "share"}:
+        actor.require("search")
+        from app.replay import run_replay_command
+        run_replay_command(args, service)
+        return None
     body = input_file(args.input)
     if command == "search":
         return service.search(actor, body, args.observe)

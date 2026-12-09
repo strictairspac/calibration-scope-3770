@@ -21,6 +21,24 @@ python3 -m app deltas --limit 4
 python3 -m unittest
 ```
 
+### 月底覆盖份额整批复盘
+
+按发布代次重放全部询价，逐实验室输出名称、有效证书条数、覆盖份额与排名，
+份额由代次内有效证书计数直接决定并逐行对账（整批偏差 ≤ 1 个百分点）：
+
+```sh
+# 生成 5000 服务线 × 2000 询价的标准场景（东岸真实占比 25%，旧汇总误报 90%）
+python3 -I scripts/generate_replay_scenario.py --dir /tmp/replay-scale
+# 整批复盘并写出原子报告与按代次归档指针
+python3 -m app replay /tmp/replay-scale/dataset.json --generation 2 \
+    --out /tmp/replay-scale/report.json --out-dir /tmp/replay-scale/archive
+# SLA 与 oracle 自动校验（60s / 240MiB / 1pp）
+python3 scripts/scale_check.py --dir /tmp/replay-scale --mode both
+```
+
+支持 JSON/JSONL 数据集、中英文与常见字段别名，以及 `--from-db` 直接读取
+SQLite 已发布代次快照；详见 [覆盖份额复盘](docs/replay.md)。
+
 正常样例首条结果为 `MB-East`。异常样例命令报告结构化输入错误。
 可在已配置 pytest 的测试环境中运行 `pytest -q`。
 
@@ -63,6 +81,8 @@ app/                  Python 应用入口、命令和 HTTP 服务
   releases.py         发布代次、校验与回滚
   release_checks.py   样例预演及校验签名
   search.py           请求读取固定代次并分发给领域引擎
+  coverage.py         代次有效证书口径、份额/排名/对账纯计算引擎
+  replay.py           整批复盘加载、原子报告、代次钉住与切换协调
   mutations.py        在同一事务内执行领域操作和重新发布
   feedback.py        曝光与反馈登记
   journal.py         幂等回执和审计事件
@@ -72,8 +92,9 @@ app/                  Python 应用入口、命令和 HTTP 服务
     workflow.py     业务变更校验及生成记录变更
     measurements.py  查询和写入共用的业务规则
 tests/               unittest 业务规则、并发、发布与端到端测试
+scripts/             复盘规模场景生成与 SLA 校验脚本
 examples/            正常查询、异常查询和上线操作 JSON
-docs/                HTTP 合约和发布运行说明
+docs/                HTTP 合约、发布运行说明与复盘口径
 Dockerfile           固定到 Python 3.11.2 的基础镜像
 compose.yaml         API 服务和 SQLite 命名卷
 requirements.txt     空依赖清单
