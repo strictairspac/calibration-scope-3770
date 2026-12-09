@@ -1,0 +1,9 @@
+{
+  "model": "DG20",
+  "method": "pressure",
+  "low": 0,
+  "high": 20,
+  "unit": "kPa",
+  "due": "2027-03-01",
+  "max_uncertainty": 40
+}
